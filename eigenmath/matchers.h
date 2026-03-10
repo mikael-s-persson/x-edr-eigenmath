@@ -174,8 +174,13 @@ MATCHER_P2(IsApproxEigenVector, expected, tolerance,
            "is approximately the same eigenvector as\n" +
                ::testing::PrintToString(expected) + " with tolerance " +
                ::testing::PrintToString(tolerance)) {
-  if (arg.dot(expected) < 0.0) {
-    return expected.isApprox(-arg, tolerance);
+  using Scalar = ScalarTypeOf<std::decay_t<decltype(arg)>>;
+  if constexpr (std::is_signed_v<Scalar>) {
+    if (arg.dot(expected) < 0.0) {
+      return expected.isApprox(-arg, tolerance);
+    } else {
+      return expected.isApprox(arg, tolerance);
+    }
   } else {
     return expected.isApprox(arg, tolerance);
   }
