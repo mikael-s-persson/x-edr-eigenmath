@@ -17,9 +17,9 @@
 
 #include <ostream>
 
-#include "Eigen/Core"      // IWYU pragma: export
-#include "Eigen/Eigenvalues"  // IWYU pragma: export
-#include "Eigen/Geometry"  // IWYU pragma: export
+#include "Eigen/Core"        // IWYU pragma: export
+#include "Eigen/Eigenvalues" // IWYU pragma: export
+#include "Eigen/Geometry"    // IWYU pragma: export
 #include "absl/strings/str_format.h"
 #include "absl/types/span.h"
 
@@ -30,6 +30,9 @@ constexpr int kDefaultOptions =
 
 constexpr int kMaxEigenVectorCapacity = 16;
 constexpr int kMaxEigenMatrixCapacity = 16;
+
+constexpr int RowMajor = Eigen::RowMajor;
+constexpr int ColMajor = Eigen::ColMajor;
 
 // N-vector using Scalar.
 template <class Scalar, int N, int Options = kDefaultOptions>
@@ -100,6 +103,12 @@ using Quaternion = Eigen::Quaternion<Scalar, Options>;
 
 using Quaternionf = Quaternion<float>;
 using Quaterniond = Quaternion<double>;
+
+// AngleAxis.
+template <class Scalar> using AngleAxis = Eigen::AngleAxis<Scalar>;
+
+using AngleAxisf = AngleAxis<float>;
+using AngleAxisd = AngleAxis<double>;
 
 // Matrix.
 template <class Scalar, int Rows, int Cols,
@@ -182,25 +191,65 @@ using MatrixN6d = Eigen::Matrix<double, Eigen::Dynamic, 6, kDefaultOptions,
 using MatrixN6f = Eigen::Matrix<float, Eigen::Dynamic, 6, kDefaultOptions,
                                 kMaxEigenMatrixCapacity, 6>;
 
+// Map
+
+template <typename MatrixType, int MapOptions = Eigen::Unaligned,
+          typename StrideType = Eigen::Stride<0, 0>>
+using Map = Eigen::Map<MatrixType, MapOptions, StrideType>;
+
+// Transforms
+template <typename Scalar, int Dim, int Mode, int Options = Eigen::AutoAlign>
+using Transform = Eigen::Transform<Scalar, Dim, Mode, Options>;
+
+using Isometry2f = Eigen::Transform<float, 2, Eigen::Isometry>;
+using Isometry3f = Eigen::Transform<float, 3, Eigen::Isometry>;
+using Isometry2d = Eigen::Transform<double, 2, Eigen::Isometry>;
+using Isometry3d = Eigen::Transform<double, 3, Eigen::Isometry>;
+
+using Affine2f = Eigen::Transform<float, 2, Eigen::Affine>;
+using Affine3f = Eigen::Transform<float, 3, Eigen::Affine>;
+using Affine2d = Eigen::Transform<double, 2, Eigen::Affine>;
+using Affine3d = Eigen::Transform<double, 3, Eigen::Affine>;
+
+using AffineCompact2f = Eigen::Transform<float, 2, Eigen::AffineCompact>;
+using AffineCompact3f = Eigen::Transform<float, 3, Eigen::AffineCompact>;
+using AffineCompact2d = Eigen::Transform<double, 2, Eigen::AffineCompact>;
+using AffineCompact3d = Eigen::Transform<double, 3, Eigen::AffineCompact>;
+
+using Projective2f = Eigen::Transform<float, 2, Eigen::Projective>;
+using Projective3f = Eigen::Transform<float, 3, Eigen::Projective>;
+using Projective2d = Eigen::Transform<double, 2, Eigen::Projective>;
+using Projective3d = Eigen::Transform<double, 3, Eigen::Projective>;
+
+// Translations
+
+template <typename Scalar, int N>
+using TranslationN = Eigen::Translation<Scalar, N>;
+
+using Translation2f = Eigen::Translation<float, 2>;
+using Translation3f = Eigen::Translation<float, 3>;
+using Translation2d = Eigen::Translation<double, 2>;
+using Translation3d = Eigen::Translation<double, 3>;
+
 // 3d plane using Scalar.
 template <class Scalar, int Options = kDefaultOptions>
 using Plane3 = Eigen::Hyperplane<Scalar, 3, Options>;
 
 // 3d plane using doubles.
-using Plane3d = Plane3<double>;  // Dim coefficients is 3 + 1 = 4
+using Plane3d = Plane3<double>; // Dim coefficients is 3 + 1 = 4
 
 // 3d plane using floats.
-using Plane3f = Plane3<float>;  // Dim coefficients is 3 + 1 = 4
+using Plane3f = Plane3<float>; // Dim coefficients is 3 + 1 = 4
 
 // 2d line using Scalar.
 template <class Scalar, int Options = kDefaultOptions>
 using Line2 = Eigen::Hyperplane<Scalar, 2, Options>;
 
 // 2d line using doubles.
-using Line2d = Line2<double>;  // Dim coefficients is 2 + 1 = 3
+using Line2d = Line2<double>; // Dim coefficients is 2 + 1 = 3
 
 // 2d line using floats.
-using Line2f = Line2<float>;  // Dim coefficients is 2 + 1 = 3
+using Line2f = Line2<float>; // Dim coefficients is 2 + 1 = 3
 
 // Policy whether to normalize quaternions on construction.
 enum NormalizationPolicy { kNormalize, kDoNotNormalize };
@@ -208,29 +257,28 @@ enum NormalizationPolicy { kNormalize, kDoNotNormalize };
 template <typename Scalar, int Rows, int Cols, int Options, int MaxRows,
           int MaxCols>
 absl::Span<const Scalar> MakeSpan(
-    const Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols>& mat) {
+    const Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols> &mat) {
   return absl::Span<const Scalar>(mat.data(), mat.rows() * mat.cols());
 }
 template <typename Scalar, int Rows, int Cols, int Options, int MaxRows,
           int MaxCols>
-absl::Span<Scalar> MakeSpan(
-    Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols>& mat) {
+absl::Span<Scalar>
+MakeSpan(Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols> &mat) {
   return absl::Span<Scalar>(mat.data(), mat.rows() * mat.cols());
 }
 template <typename Scalar, int Rows, int Cols, int Options, int MaxRows,
           int MaxCols>
 absl::Span<const Scalar> MakeConstSpan(
-    const Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols>& mat) {
+    const Eigen::Matrix<Scalar, Rows, Cols, Options, MaxRows, MaxCols> &mat) {
   return absl::Span<const Scalar>(mat.data(), mat.rows() * mat.cols());
 }
 
-template <typename AnyEigenType>
-struct AbslStringified {
-  const AnyEigenType* m;
-  explicit AbslStringified(const AnyEigenType& m_) : m(&m_) {}
+template <typename AnyEigenType> struct AbslStringified {
+  const AnyEigenType *m;
+  explicit AbslStringified(const AnyEigenType &m_) : m(&m_) {}
 
   template <typename Sink>
-  friend void AbslStringify(Sink& sink, const AbslStringified& self) {
+  friend void AbslStringify(Sink &sink, const AbslStringified &self) {
     // Print compact one-liner matrix.
     absl::Format(&sink, "%s",
                  (std::stringstream() << self.m->format(
@@ -240,9 +288,9 @@ struct AbslStringified {
 };
 
 template <typename AnyEigenType>
-AbslStringified(const AnyEigenType&) -> AbslStringified<AnyEigenType>;
+AbslStringified(const AnyEigenType &) -> AbslStringified<AnyEigenType>;
 
-}  // namespace eigenmath
+} // namespace eigenmath
 
 // Open the Eigen namespace for better printers for matrix and vector types.
 namespace Eigen {
@@ -261,21 +309,21 @@ inline IOFormat GTestFormat() {
 }
 
 template <typename Scalar, int... Args>
-void PrintTo(const Matrix<Scalar, Args...>& m, ::std::ostream* os) {
+void PrintTo(const Matrix<Scalar, Args...> &m, ::std::ostream *os) {
   (*os) << m.format(GTestFormat());
 }
 
 template <typename XprType, int Rows, int Cols, bool InnerPanel>
-void PrintTo(const Block<XprType, Rows, Cols, InnerPanel>& b,
-             ::std::ostream* os) {
+void PrintTo(const Block<XprType, Rows, Cols, InnerPanel> &b,
+             ::std::ostream *os) {
   (*os) << b.format(GTestFormat());
 }
 
 template <typename UnaryOp, typename XprType>
-void PrintTo(const CwiseUnaryOp<UnaryOp, XprType>& b, ::std::ostream* os) {
+void PrintTo(const CwiseUnaryOp<UnaryOp, XprType> &b, ::std::ostream *os) {
   (*os) << b.format(GTestFormat());
 }
 
-}  // namespace Eigen
+} // namespace Eigen
 
-#endif  // EIGENMATH_EIGENMATH_TYPES_H_
+#endif // EIGENMATH_EIGENMATH_TYPES_H_
